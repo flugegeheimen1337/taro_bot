@@ -20,10 +20,10 @@ COPY backend /app
 RUN useradd --create-home --uid 10001 appuser \
     && mkdir -p /data/media \
     && chown -R appuser:appuser /app /data
-USER appuser
 
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=5 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"
 
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# Том с картинками создаётся от root. Перед запуском отдаём его приложению.
+CMD ["sh", "-c", "mkdir -p /data/media && chown -R appuser:appuser /data/media && su -s /bin/sh appuser -c 'alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000'"]

@@ -29,7 +29,7 @@ function Shell({ children }: { children: ReactNode }) {
     <div className="admin-body">
       <main className="app-frame">
         <p className="eyebrow">панель владельца</p>
-        <h1 style={{ fontSize: 40 }}>Ночная Аркана</h1>
+        <h1 style={{ fontSize: 40 }}>Панель управления</h1>
         <nav className="admin-nav">
           {links.map(([to, title]) => (
             <NavLink key={to} to={`/admin${to === "/" ? "" : to}`} end={to === "/"}>

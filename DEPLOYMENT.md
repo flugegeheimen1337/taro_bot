@@ -32,11 +32,13 @@ cp .env.example .env
 - `MAX_BOT_TOKEN`, `MAX_WEBHOOK_SECRET`, `MAX_WEBHOOK_URL=https://ваш-домен/api/v1/max/webhook`
 - `MAX_AUTO_SUBSCRIBE=true` после того, как HTTPS уже отвечает
 
+В `.env` укажите `PUBLIC_HOST` — имя сайта без `https://`. Если своего домена ещё нет, для этого IP подойдёт `45.92.143.220.sslip.io`: оно само указывает на сервер, и Caddy выпустит сертификат.
+
 ```bash
 docker compose up -d --build
 ```
 
-Проверка: `https://ваш-домен/api/v1/health` после выпуска сертификата. До сертификата сайт отвечает по HTTP.
+Caddy занимает порты 80 и 443 и проксирует сайт. Проверка: `https://$PUBLIC_HOST/api/v1/health`. Пока сертификат не выпущен, MAX вебхук не примет адрес.
 
 ## HTTPS
 

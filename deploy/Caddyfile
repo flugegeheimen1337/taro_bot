@@ -1,0 +1,8 @@
+{$PUBLIC_HOST} {
+	encode gzip
+	reverse_proxy web:80 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

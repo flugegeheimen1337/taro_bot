@@ -31,6 +31,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
       try {
         const nextConfig = await api<Config>("/api/v1/config");
         if (!alive) return;
+        if (nextConfig.app_name) document.title = nextConfig.app_name;
         setConfig(nextConfig);
         if (nextConfig.maintenance_mode) return;
         const bridge = webApp();
