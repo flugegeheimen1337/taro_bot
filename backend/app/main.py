@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 import os
 import threading
 from contextlib import asynccontextmanager
@@ -113,6 +114,8 @@ def create_app() -> FastAPI:
     app.include_router(hooks_router)
     media = Path(settings.media_root)
     media.mkdir(parents=True, exist_ok=True)
+    # В slim-образе нет записи webp в mime.types, а nosniff запрещает браузеру угадывать тип.
+    mimetypes.add_type("image/webp", ".webp")
     app.mount("/media", StaticFiles(directory=str(media)), name="media")
     return app
 
