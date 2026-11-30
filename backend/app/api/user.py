@@ -55,7 +55,10 @@ def _cookie(response: Response, token: str) -> None:
 @router.get("/config")
 def config(db: Session = Depends(get_db)) -> dict:
     data = public_copy(db)
+    settings = get_settings()
+    username = settings.max_bot_username.strip().lstrip("@")
     data["dev_mode"] = dev_allowed()
+    data["bot_url"] = f"https://max.ru/{username}" if username else ""
     return data
 
 

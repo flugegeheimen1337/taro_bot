@@ -85,6 +85,12 @@ h2 { font-size: 34px; line-height: 1; margin: 0 0 8px; }
   font-weight: 700;
   box-shadow: 0 10px 30px rgba(215, 179, 106, 0.22);
 }
+a.gold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 .gold:disabled { opacity: 0.45; }
 .ghost {
   background: transparent;

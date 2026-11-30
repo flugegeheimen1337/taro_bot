@@ -40,6 +40,7 @@ export type Config = {
   disclaimer: string;
   help_text: string;
   dev_mode: boolean;
+  bot_url?: string;
 };
 
 export type Me = {

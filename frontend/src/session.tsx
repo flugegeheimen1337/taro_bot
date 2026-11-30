@@ -41,7 +41,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
         } else if (nextConfig.dev_mode) {
           await api("/api/v1/auth/dev", { method: "POST" });
         } else {
-          setError("Откройте мини-приложение из чата с ботом в MAX.");
+          setError("browser");
           return;
         }
         if (!alive) return;
@@ -67,11 +67,19 @@ export function SessionGate({ children }: { children: ReactNode }) {
     );
   }
   if (!value) {
+    const openedInBrowser = error === "browser";
     return (
       <main className="app-frame">
-        <p className="eyebrow">ночная аркана</p>
-        <h1>Открываем колоду</h1>
-        <p className="lede">{error || "Подготавливаем ваш профиль…"}</p>
+        <p className="eyebrow">{config?.app_name || "колода"}</p>
+        <h1>{openedInBrowser ? "Откройте в MAX" : "Открываем колоду"}</h1>
+        <p className="lede">
+          {openedInBrowser
+            ? "Ссылка открыта в обычном браузере. Расклады доступны только из чата с ботом: мессенджер сам подтверждает, кто вы."
+            : error || "Подготавливаем ваш профиль…"}
+        </p>
+        {openedInBrowser && config?.bot_url ? (
+          <a className="gold" href={config.bot_url}>Открыть бота в MAX</a>
+        ) : null}
       </main>
     );
   }
