@@ -3,7 +3,7 @@ import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-d
 import { AdminApp } from "./admin";
 import { Stars } from "./components/Stars";
 import { webApp } from "./max";
-import { DeckPick, Gallery, Help, History, Home, Legal, MockPay, Profile, ReadingRoom, Shop, Spreads } from "./screens";
+import { DeckPick, Gallery, Help, History, Home, Legal, MockPay, Profile, PublicLegal, ReadingRoom, Shop, Spreads } from "./screens";
 import { SessionGate } from "./session";
 
 function Frame() {
@@ -55,6 +55,7 @@ function Frame() {
 export function App() {
   const location = useLocation();
   if (location.pathname.startsWith("/admin")) return <AdminApp />;
+  if (location.pathname.startsWith("/legal")) return <PublicLegal />;
   return (
     <SessionGate>
       <Frame />

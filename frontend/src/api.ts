@@ -46,6 +46,7 @@ export type Config = {
   welcome_text: string;
   support_contact: string;
   owner_name: string;
+  owner_inn: string;
   terms_text: string;
   privacy_text: string;
   maintenance_mode: boolean;

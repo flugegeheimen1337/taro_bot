@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, forgetSession, type Deck, type Order, type Product, type Reading, type Spread } from "./api";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { api, forgetSession, type Config, type Deck, type Order, type Product, type Reading, type Spread } from "./api";
 import { useApp } from "./session";
 import { haptic, openExternal } from "./max";
 
@@ -439,6 +439,58 @@ export function Help() {
       <p className="note">Поддержка: {config.support_contact}</p>
       <p className="note">{config.disclaimer}</p>
     </section>
+  );
+}
+
+export function PublicLegal() {
+  const location = useLocation();
+  const [config, setConfig] = useState<Config | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<Config>("/api/v1/config").then(setConfig).catch((reason: Error) => setError(reason.message));
+  }, []);
+  if (!config) {
+    return (
+      <main className="app-frame">
+        <p className="lede">{error || "Открываем страницу…"}</p>
+      </main>
+    );
+  }
+  const kind = location.pathname.startsWith("/legal/terms")
+    ? "terms"
+    : location.pathname.startsWith("/legal/privacy")
+      ? "privacy"
+      : "requisites";
+  return (
+    <main className="app-frame">
+      <section>
+        <p className="eyebrow">{config.app_name}</p>
+        {kind === "requisites" ? (
+          <>
+            <h1>Реквизиты</h1>
+            <p className="lede">Исполнитель — самозанятый. В сервисе оплачивается доступ к цифровым раскладам карт.</p>
+            <article className="panel" style={{ padding: 16 }}>
+              <p className="note">ФИО</p>
+              <h2 style={{ fontSize: 28 }}>{config.owner_name}</h2>
+              <p className="note">ИНН</p>
+              <h2 style={{ fontSize: 32 }}>{config.owner_inn}</h2>
+              <p className="note">Контакт</p>
+              <p>{config.support_contact}</p>
+            </article>
+          </>
+        ) : (
+          <>
+            <h1>{kind === "terms" ? "Соглашение" : "Конфиденциальность"}</h1>
+            <p className="legal">{kind === "terms" ? config.terms_text : config.privacy_text}</p>
+          </>
+        )}
+        <nav className="menu">
+          <Link className="choice" to="/legal/requisites"><strong>Реквизиты</strong></Link>
+          <Link className="choice" to="/legal/terms"><strong>Пользовательское соглашение</strong></Link>
+          <Link className="choice" to="/legal/privacy"><strong>Политика конфиденциальности</strong></Link>
+        </nav>
+      </section>
+    </main>
   );
 }
 

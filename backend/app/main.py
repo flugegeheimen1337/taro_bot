@@ -15,6 +15,7 @@ from sqlalchemy import text
 
 from app.api.admin import router as admin_router
 from app.api.hooks import router as hooks_router
+from app.api.legal import router as legal_router
 from app.api.user import router as user_router
 from app.config import assert_runtime_safe, get_settings
 from app.db import SessionLocal, engine
@@ -109,6 +110,7 @@ def create_app() -> FastAPI:
             connection.execute(text("SELECT 1"))
         return {"status": "ok"}
 
+    app.include_router(legal_router)
     app.include_router(user_router)
     app.include_router(admin_router)
     app.include_router(hooks_router)

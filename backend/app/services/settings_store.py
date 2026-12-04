@@ -40,6 +40,7 @@ def public_copy(db: Session) -> dict[str, str]:
         "welcome_text": data["welcome_text"],
         "support_contact": data["support_contact"],
         "owner_name": data["owner_name"],
+        "owner_inn": data.get("owner_inn", ""),
         "terms_text": render_template(data["terms_text"], values),
         "privacy_text": render_template(data["privacy_text"], values),
         "maintenance_mode": data["maintenance_mode"].lower() == "true",

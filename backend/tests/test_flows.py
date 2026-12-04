@@ -32,6 +32,14 @@ def test_session_works_without_cookie(client):
     assert opened.json()["id"] == response.json()["id"]
 
 
+def test_requisites_are_visible_without_login(client):
+    response = client.get("/legal/requisites")
+    assert response.status_code == 200
+    assert "ИНН" in response.text
+    assert "Укажите ИНН" in response.text
+    assert "text/html" in response.headers["content-type"]
+
+
 def test_new_user_gets_two_free_readings_once(api, user):
     assert user["free_balance"] == 2
     assert user["available"] == 2
