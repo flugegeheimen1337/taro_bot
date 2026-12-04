@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, type Deck, type Order, type Product, type Reading, type Spread } from "./api";
+import { api, forgetSession, type Deck, type Order, type Product, type Reading, type Spread } from "./api";
 import { useApp } from "./session";
 import { haptic, openExternal } from "./max";
 
@@ -389,6 +389,7 @@ export function Profile() {
   async function remove() {
     if (!window.confirm("Удалить аккаунт и историю раскладов? Чеки и платежи останутся в обезличенном виде.")) return;
     await api("/api/v1/me", { method: "DELETE" });
+    forgetSession();
     window.location.assign("/");
   }
   return (

@@ -6,12 +6,25 @@ export class ApiError extends Error {
   }
 }
 
+const SESSION_KEY = "arcana-session";
+
+export function rememberSession(token: string | undefined) {
+  if (!token) return;
+  sessionStorage.setItem(SESSION_KEY, token);
+}
+
+export function forgetSession() {
+  sessionStorage.removeItem(SESSION_KEY);
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
   }
   headers.set("X-Requested-With", "XMLHttpRequest");
+  const token = sessionStorage.getItem(SESSION_KEY);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   const response = await fetch(path, { ...options, headers, credentials: "include" });
   if (!response.ok) {
     let detail = "Не удалось выполнить запрос";

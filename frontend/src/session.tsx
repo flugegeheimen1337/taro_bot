@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, type Config, type Me } from "./api";
+import { api, rememberSession, type Config, type Me } from "./api";
 import { webApp } from "./max";
 
 type SessionValue = {
@@ -37,9 +37,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
         const bridge = webApp();
         bridge?.ready?.();
         if (bridge?.initData) {
-          await api("/api/v1/auth/max", { method: "POST", body: JSON.stringify({ init_data: bridge.initData }) });
+          const auth = await api<{ session_token?: string }>("/api/v1/auth/max", { method: "POST", body: JSON.stringify({ init_data: bridge.initData }) });
+          rememberSession(auth.session_token);
         } else if (nextConfig.dev_mode) {
-          await api("/api/v1/auth/dev", { method: "POST" });
+          const auth = await api<{ session_token?: string }>("/api/v1/auth/dev", { method: "POST" });
+          rememberSession(auth.session_token);
         } else {
           setError("browser");
           return;

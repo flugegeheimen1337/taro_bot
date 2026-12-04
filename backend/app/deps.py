@@ -21,12 +21,22 @@ def client_ip(request: Request) -> str:
     return ""
 
 
+def bearer_token(request: Request) -> str | None:
+    header = request.headers.get("authorization", "")
+    scheme, _, value = header.partition(" ")
+    if scheme.lower() == "bearer" and value.strip():
+        return value.strip()
+    return None
+
+
 def require_user(
     request: Request,
     db: Session = Depends(get_db),
     session: str | None = Cookie(default=None),
 ) -> User:
-    user = user_from_token(db, session)
+    # В окне MAX сайт открыт внутри другого сайта, и браузер не сохраняет куку.
+    # Сессия поэтому принимается и из заголовка Authorization.
+    user = user_from_token(db, bearer_token(request) or session)
     if user is None:
         raise AppError(401, "Нужно открыть мини-приложение в MAX")
     request.state.user = user

@@ -19,6 +19,19 @@ def _spread_and_deck():
     return ids
 
 
+def test_session_works_without_cookie(client):
+    headers = {"X-Requested-With": "XMLHttpRequest"}
+    response = client.post("/api/v1/auth/dev", headers=headers)
+    assert response.status_code == 200, response.text
+    token = response.json()["session_token"]
+    client.cookies.clear()
+    denied = client.get("/api/v1/me", headers=headers)
+    assert denied.status_code == 401
+    opened = client.get("/api/v1/me", headers={**headers, "Authorization": f"Bearer {token}"})
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["id"] == response.json()["id"]
+
+
 def test_new_user_gets_two_free_readings_once(api, user):
     assert user["free_balance"] == 2
     assert user["available"] == 2

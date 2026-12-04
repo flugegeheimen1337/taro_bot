@@ -46,10 +46,16 @@ def _cookie(response: Response, token: str) -> None:
         token,
         httponly=True,
         secure=settings.is_production,
-        samesite="lax",
+        samesite="none" if settings.is_production else "lax",
         max_age=settings.session_ttl_days * 86400,
         path="/",
     )
+
+
+def _with_token(db: Session, user: User, token: str) -> dict:
+    payload = user_payload(db, user)
+    payload["session_token"] = token
+    return payload
 
 
 @router.get("/config")
@@ -67,16 +73,18 @@ def auth_max(payload: InitPayload, response: Response, db: Session = Depends(get
     settings = get_settings()
     profile = validate_init_data(payload.init_data, settings.max_bot_token, settings.auth_data_ttl_seconds)
     user = upsert_max_user(db, profile)
-    _cookie(response, open_session(db, user))
-    return user_payload(db, user)
+    token = open_session(db, user)
+    _cookie(response, token)
+    return _with_token(db, user, token)
 
 
 @router.post("/auth/dev")
 def auth_dev(response: Response, db: Session = Depends(get_db)) -> dict:
     user = dev_user(db)
     user.is_dev = True
-    _cookie(response, open_session(db, user))
-    return user_payload(db, user)
+    token = open_session(db, user)
+    _cookie(response, token)
+    return _with_token(db, user, token)
 
 
 @router.post("/auth/logout")
