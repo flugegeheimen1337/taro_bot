@@ -9,7 +9,8 @@ from app.services.wallet import balance_payload
 def media_url(path: str | None) -> str:
     if not path:
         return ""
-    return "/media/" + path.lstrip("/")
+    # Версия сбрасывает кэш: старые рисунки были без кириллицы и выглядели пустыми.
+    return "/media/" + path.lstrip("/") + "?v=2"
 
 
 def user_payload(db: Session, user: User) -> dict:

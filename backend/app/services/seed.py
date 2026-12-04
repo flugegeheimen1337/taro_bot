@@ -26,6 +26,9 @@ def _media(relative: str) -> Path:
     return path
 
 
+RENDER_VERSION = "cyrillic-2"
+
+
 def seed_database(db: Session) -> None:
     settings = get_settings()
     for key, value in DEFAULT_SETTINGS.items():
@@ -44,6 +47,8 @@ def seed_database(db: Session) -> None:
         _seed_spreads(db)
     if db.scalar(select(Product.id)) is None:
         _seed_products(db)
+    if settings.generate_card_images:
+        _refresh_demo_images(db)
     db.flush()
 
 
@@ -97,6 +102,24 @@ def _seed_decks(db: Session, with_images: bool) -> None:
                     advice_text=texts["advice_text"],
                 )
             )
+
+
+def _refresh_demo_images(db: Session) -> None:
+    """Перерисовывает тестовые карты один раз, когда появляется шрифт с кириллицей."""
+    marker = Path(get_settings().media_root) / ".render-version"
+    if marker.is_file() and marker.read_text(encoding="utf-8").strip() == RENDER_VERSION:
+        return
+    decks = db.scalars(select(Deck).where(Deck.is_demo.is_(True))).all()
+    for deck in decks:
+        if deck.card_back_path:
+            render_back(_media(deck.card_back_path), deck.title)
+        cards = db.scalars(select(Card).where(Card.deck_id == deck.id).order_by(Card.number, Card.id)).all()
+        for index, card in enumerate(cards):
+            if not card.image_path:
+                continue
+            render_card(_media(card.image_path), card.name, "тестовая карта", hue=(index * 17) % 180)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(RENDER_VERSION, encoding="utf-8")
 
 
 def _seed_spreads(db: Session) -> None:
