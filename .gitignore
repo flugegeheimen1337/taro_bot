@@ -24,5 +24,6 @@ test-results/
 coverage/
 *.webp
 !frontend/public/**/*.webp
+!backend/assets/cards/**/*.webp
 certs/*.pem
 !certs/russian_trusted_root_ca.pem
