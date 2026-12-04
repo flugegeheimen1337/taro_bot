@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 from sqlalchemy import select
@@ -26,7 +27,8 @@ def _media(relative: str) -> Path:
     return path
 
 
-RENDER_VERSION = "cyrillic-2"
+RENDER_VERSION = "illustrated-3"
+ASSETS = Path(__file__).resolve().parents[2] / "assets" / "cards"
 
 
 def seed_database(db: Session) -> None:
@@ -47,15 +49,18 @@ def seed_database(db: Session) -> None:
         _seed_spreads(db)
     if db.scalar(select(Product.id)) is None:
         _seed_products(db)
-    if settings.generate_card_images:
-        _refresh_demo_images(db)
+    if settings.generate_card_images and _artwork_ready():
+        _install_artwork(db)
     db.flush()
 
 
 def _seed_decks(db: Session, with_images: bool) -> None:
     for deck_data in demo_decks():
         back_rel = f"backs/{deck_data['slug']}.webp"
-        if with_images:
+        back_src = ASSETS / "backs" / f"{deck_data['slug']}.webp"
+        if back_src.is_file():
+            _place(back_src, back_rel)
+        elif with_images:
             render_back(_media(back_rel), deck_data["title"])
         deck = Deck(
             slug=deck_data["slug"],
@@ -66,17 +71,20 @@ def _seed_decks(db: Session, with_images: bool) -> None:
             allow_reversed=False,
             is_active=True,
             sort_order=deck_data["sort_order"],
-            is_demo=True,
+            is_demo=not (ASSETS / deck_data["slug"]).is_dir(),
         )
         db.add(deck)
         db.flush()
         for index, card_data in enumerate(deck_data["cards"]):
             image_rel = f"cards/{deck.slug}/{card_data['slug']}.webp"
-            if with_images:
+            artwork = ASSETS / deck.slug / f"{card_data['slug']}.webp"
+            if artwork.is_file():
+                _place(artwork, image_rel)
+            elif with_images:
                 render_card(
                     _media(image_rel),
                     card_data["name"],
-                    "тестовая карта",
+                    card_data["texts"]["short_description"],
                     hue=(index * 17) % 180,
                 )
             card = Card(
@@ -104,20 +112,35 @@ def _seed_decks(db: Session, with_images: bool) -> None:
             )
 
 
-def _refresh_demo_images(db: Session) -> None:
-    """Перерисовывает тестовые карты один раз, когда появляется шрифт с кириллицей."""
+def _artwork_ready() -> bool:
+    return len(list((ASSETS / "tarot").glob("*.webp"))) >= 78 and len(list((ASSETS / "gypsy").glob("*.webp"))) >= 36
+
+
+def _place(source: Path, relative: str) -> None:
+    target = _media(relative)
+    shutil.copyfile(source, target)
+
+
+def _install_artwork(db: Session) -> None:
+    """Кладёт готовые рисунки поверх старых заглушек и снимает пометку «демо»."""
     marker = Path(get_settings().media_root) / ".render-version"
     if marker.is_file() and marker.read_text(encoding="utf-8").strip() == RENDER_VERSION:
         return
-    decks = db.scalars(select(Deck).where(Deck.is_demo.is_(True))).all()
-    for deck in decks:
-        if deck.card_back_path:
-            render_back(_media(deck.card_back_path), deck.title)
-        cards = db.scalars(select(Card).where(Card.deck_id == deck.id).order_by(Card.number, Card.id)).all()
-        for index, card in enumerate(cards):
-            if not card.image_path:
-                continue
-            render_card(_media(card.image_path), card.name, "тестовая карта", hue=(index * 17) % 180)
+    descriptions = {item["slug"]: item["description"] for item in demo_decks()}
+    for deck in db.scalars(select(Deck)).all():
+        if deck.slug in descriptions:
+            deck.description = descriptions[deck.slug]
+            deck.is_demo = False
+        back_src = ASSETS / "backs" / f"{deck.slug}.webp"
+        if back_src.is_file() and deck.card_back_path:
+            _place(back_src, deck.card_back_path)
+        cards = db.scalars(select(Card).where(Card.deck_id == deck.id)).all()
+        for card in cards:
+            artwork = ASSETS / deck.slug / f"{card.slug}.webp"
+            if artwork.is_file() and card.image_path:
+                _place(artwork, card.image_path)
+            if card.short_description.startswith("Демо. "):
+                card.short_description = card.short_description.removeprefix("Демо. ")
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(RENDER_VERSION, encoding="utf-8")
 

@@ -2,7 +2,19 @@ from pathlib import Path
 
 from PIL import Image
 
+from app.catalog import gypsy_cards, tarot_cards
 from app.services.images import render_card
+from app.services.seed import ASSETS
+
+
+def test_every_card_has_an_illustration():
+    for deck, cards in (("tarot", tarot_cards()), ("gypsy", gypsy_cards())):
+        for card in cards:
+            path = ASSETS / deck / f"{card['slug']}.webp"
+            assert path.is_file() and path.stat().st_size > 10_000, card["slug"]
+    for slug in ("tarot", "gypsy"):
+        back = ASSETS / "backs" / f"{slug}.webp"
+        assert back.is_file() and back.stat().st_size > 10_000
 
 
 def test_card_image_draws_cyrillic_title(tmp_path: Path):

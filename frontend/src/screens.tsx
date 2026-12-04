@@ -46,7 +46,7 @@ export function Home() {
       </Link>
       <nav className="menu">
         <Menu to="/decks/tarot" title="Карты Таро" text="78 классических карт" />
-        <Menu to="/decks/gypsy" title="Цыганские карты" text="отдельная демонстрационная колода" />
+        <Menu to="/decks/gypsy" title="Цыганские карты" text="36 авторских карт" />
         <Menu to="/history" title="История раскладов" text="сохранённые толкования" />
         <Menu to="/shop" title="Магазин раскладов" text="пакеты и подписки" />
         <Menu to="/profile" title="Мой профиль" text="баланс и данные" />

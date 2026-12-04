@@ -166,7 +166,7 @@ function Decks() {
   useEffect(() => { load().catch(() => undefined); }, []);
   return (
     <section>
-      <p className="lede">Демонстрационные рисунки и тексты нужно заменить своими. Перевёрнутые значения Таро по умолчанию выключены.</p>
+      <p className="lede">Рисунок и текст каждой карты можно заменить. Перевёрнутые значения Таро по умолчанию выключены.</p>
       {decks.map((deck) => (
         <article key={deck.id} className="admin-card" style={{ padding: 16, marginBottom: 12 }}>
           <h2>{deck.title}</h2>
