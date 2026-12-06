@@ -333,7 +333,7 @@ export function Shop() {
     <section>
       <p className="eyebrow">магазин</p>
       <h2>Пополнить расклады</h2>
-      <p className="lede">Цены задаёт владелец сервиса. Карты здесь не вводятся: оплата открывается на стороне платёжного сервиса.</p>
+      <p className="lede">Расклады начисляются после оплаты. Карту вводите на стороне платёжного сервиса, не в боте.</p>
       {message && <p className="lede">{message}</p>}
       {groups.map(([kind, title]) => (
         <div key={kind} style={{ marginTop: 16 }}>
