@@ -436,6 +436,48 @@ function Payments() {
   );
 }
 
+function AccountForm() {
+  const [email, setEmail] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ email: string }>("/api/v1/admin/me").then((data) => setEmail(data.email)).catch(() => undefined);
+  }, []);
+  async function save() {
+    setMessage("");
+    setError("");
+    try {
+      const data = await api<{ email: string }>("/api/v1/admin/account", {
+        method: "POST",
+        body: JSON.stringify({ current_password: currentPassword, email, new_password: newPassword }),
+      });
+      setEmail(data.email);
+      setCurrentPassword("");
+      setNewPassword("");
+      setMessage("Вход обновлён. В следующий раз используйте эти почту и пароль.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось сохранить");
+    }
+  }
+  return (
+    <article className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
+      <h2 style={{ fontSize: 28 }}>Вход в панель</h2>
+      <p className="lede">Почту и пароль меняют здесь. Отдельная программа для этого не нужна.</p>
+      <label className="field">Почта<input value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+      <label className="field">Текущий пароль<input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
+      <label className="field">Новый пароль
+        <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+      </label>
+      <p className="muted">Новый пароль можно оставить пустым, если меняете только почту. Запишите новый пароль: старый после сохранения не подойдёт.</p>
+      <button className="gold" onClick={() => save().catch(() => undefined)}>Сохранить вход</button>
+      {message && <p>{message}</p>}
+      {error && <p className="error">{error}</p>}
+    </article>
+  );
+}
+
 function Settings() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
@@ -454,6 +496,7 @@ function Settings() {
   ];
   return (
     <section>
+      <AccountForm />
       {fields.map(([key, label]) => (
         <label key={key} className="field">{label}
           <textarea rows={key.endsWith("text") ? 6 : 2} value={values[key] ?? ""} onChange={(event) => setValues({ ...values, [key]: event.target.value })} />

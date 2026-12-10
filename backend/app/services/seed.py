@@ -36,7 +36,7 @@ def seed_database(db: Session) -> None:
     for key, value in DEFAULT_SETTINGS.items():
         if db.get(Setting, key) is None:
             db.add(Setting(key=key, value=value))
-    if db.scalar(select(Admin).where(Admin.email == settings.admin_email)) is None:
+    if db.scalar(select(Admin.id)) is None:
         db.add(
             Admin(
                 email=settings.admin_email.strip().lower(),

@@ -284,6 +284,29 @@ def test_foreign_reading_is_hidden(api, client, user):
     assert hidden.status_code == 404
 
 
+def test_admin_changes_email_and_password(api):
+    denied = api.post(
+        "/api/v1/admin/account",
+        json={"current_password": "wrong-password", "email": "owner@example.com", "new_password": "new-owner-pass"},
+    )
+    assert denied.status_code == 401
+    logged = api.post("/api/v1/admin/login", json={"email": "admin@example.com", "password": "test-admin-pass"})
+    assert logged.status_code == 200, logged.text
+    changed = api.post(
+        "/api/v1/admin/account",
+        json={"current_password": "test-admin-pass", "email": "owner@example.com", "new_password": "new-owner-pass"},
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["email"] == "owner@example.com"
+    assert api.post("/api/v1/admin/login", json={"email": "admin@example.com", "password": "test-admin-pass"}).status_code == 401
+    assert api.post("/api/v1/admin/login", json={"email": "owner@example.com", "password": "new-owner-pass"}).status_code == 200
+    restored = api.post(
+        "/api/v1/admin/account",
+        json={"current_password": "new-owner-pass", "email": "admin@example.com", "new_password": "test-admin-pass"},
+    )
+    assert restored.status_code == 200, restored.text
+
+
 def test_admin_can_change_price_and_guest_cannot(api, client):
     guest = client.get("/api/v1/admin/dashboard")
     assert guest.status_code == 401
