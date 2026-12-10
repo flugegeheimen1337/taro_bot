@@ -158,28 +158,70 @@ function UserCard() {
   );
 }
 
+type DeckRow = {
+  id: number;
+  title: string;
+  slug: string;
+  is_active: boolean;
+  cards: number;
+  description: string;
+  kind: string;
+  allow_reversed: boolean;
+  sort_order: number;
+};
+
 function Decks() {
-  const [decks, setDecks] = useState<{ id: number; title: string; slug: string; is_active: boolean; cards: number; description: string; kind: string; allow_reversed: boolean; sort_order: number }[]>([]);
+  const [decks, setDecks] = useState<DeckRow[]>([]);
   async function load() {
     setDecks(await api("/api/v1/admin/decks"));
   }
   useEffect(() => { load().catch(() => undefined); }, []);
   return (
     <section>
-      <p className="lede">Рисунок и текст каждой карты можно заменить. Перевёрнутые значения Таро по умолчанию выключены.</p>
+      <p className="lede">Название и описание человек видит при выборе колоды. Тексты и рисунки отдельных карт открываются по кнопке «Редактировать карты».</p>
       {decks.map((deck) => (
-        <article key={deck.id} className="admin-card" style={{ padding: 16, marginBottom: 12 }}>
-          <h2>{deck.title}</h2>
-          <p className="muted">{deck.cards} карт · {deck.is_active ? "включена" : "скрыта"}</p>
-          <a href={`/admin/decks/${deck.id}`}>Редактировать карты</a>
-          <div style={{ marginTop: 8 }}>
-            <button className="ghost" onClick={() => api(`/api/v1/admin/decks/${deck.id}`, { method: "PATCH", body: JSON.stringify({ ...deck, is_active: !deck.is_active }) }).then(load)}>
-              {deck.is_active ? "Выключить" : "Включить"}
-            </button>
-          </div>
-        </article>
+        <DeckEditor key={deck.id} deck={deck} onReload={load} />
       ))}
     </section>
+  );
+}
+
+function DeckEditor({ deck, onReload }: { deck: DeckRow; onReload: () => Promise<void> }) {
+  const [title, setTitle] = useState(deck.title);
+  const [description, setDescription] = useState(deck.description);
+  const [saved, setSaved] = useState(false);
+  async function save(active = deck.is_active) {
+    await api(`/api/v1/admin/decks/${deck.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        slug: deck.slug,
+        title,
+        description,
+        kind: deck.kind,
+        allow_reversed: deck.allow_reversed,
+        is_active: active,
+        sort_order: deck.sort_order,
+      }),
+    });
+    setSaved(true);
+    await onReload();
+  }
+  return (
+    <article className="admin-card" style={{ padding: 16, marginBottom: 12 }}>
+      <label className="field">Название
+        <input value={title} onChange={(event) => { setTitle(event.target.value); setSaved(false); }} />
+      </label>
+      <label className="field">Описание
+        <textarea rows={3} value={description} onChange={(event) => { setDescription(event.target.value); setSaved(false); }} />
+      </label>
+      <p className="muted">{deck.cards} карт · {deck.is_active ? "включена" : "скрыта"}</p>
+      <button className="gold" onClick={() => save().catch(() => undefined)}>Сохранить колоду</button>
+      <a className="ghost" href={`/admin/decks/${deck.id}`}>Редактировать карты</a>
+      <button className="ghost" style={{ marginTop: 8 }} onClick={() => save(!deck.is_active).catch(() => undefined)}>
+        {deck.is_active ? "Выключить колоду" : "Включить колоду"}
+      </button>
+      {saved && <p className="muted">Сохранено.</p>}
+    </article>
   );
 }
 
@@ -215,7 +257,15 @@ function Cards() {
     await load();
   }
   if (!current) return <p>В колоде пока нет карт.</p>;
-  const fields = ["name", "short_description", "general_text", "love_text", "finance_text", "career_text", "advice_text"] as const;
+  const fields = [
+    ["name", "Название"],
+    ["short_description", "Короткая подпись в списке колоды"],
+    ["general_text", "Общий расклад, будущее и ответ на вопрос"],
+    ["love_text", "Любовь"],
+    ["finance_text", "Деньги"],
+    ["career_text", "Работа"],
+    ["advice_text", "Совет дня и фраза в конце расклада"],
+  ] as const;
   return (
     <section>
       <p><a href={`/api/v1/admin/cards/export?deck_id=${id}`}>Скачать CSV</a></p>
@@ -225,8 +275,8 @@ function Cards() {
           {cards.map((card) => <option key={String(card.id)} value={String(card.id)}>{String(card.name)}</option>)}
         </select>
       </label>
-      {fields.map((field) => (
-        <label key={field} className="field">{field}
+      {fields.map(([field, label]) => (
+        <label key={field} className="field">{label}
           <textarea rows={3} value={String(current[field] ?? "")} onChange={(event) => setCurrent({ ...current, [field]: event.target.value })} />
         </label>
       ))}
@@ -236,23 +286,76 @@ function Cards() {
   );
 }
 
+type SpreadRowData = {
+  id: number;
+  slug: string;
+  title: string;
+  description: string;
+  domain: string;
+  offered_count: number;
+  pick_count: number;
+  credit_cost: number;
+  is_active: boolean;
+  sort_order: number;
+  positions: { title: string; description: string }[];
+};
+
 function SpreadsAdmin() {
-  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
-  useEffect(() => { api<Record<string, unknown>[]>("/api/v1/admin/spreads").then(setRows).catch(() => undefined); }, []);
-  async function toggle(row: Record<string, unknown>) {
-    await api(`/api/v1/admin/spreads/${row.id}`, { method: "PATCH", body: JSON.stringify({ ...row, is_active: !row.is_active }) });
+  const [rows, setRows] = useState<SpreadRowData[]>([]);
+  async function load() {
     setRows(await api("/api/v1/admin/spreads"));
   }
+  useEffect(() => { load().catch(() => undefined); }, []);
   return (
     <section>
+      <p className="lede">Название и описание человек видит при выборе темы. Подписи трёх карт появляются в готовом раскладе.</p>
       {rows.map((row) => (
-        <article key={String(row.id)} className="admin-card" style={{ padding: 16, marginBottom: 10 }}>
-          <h2>{String(row.title)}</h2>
-          <p className="muted">{String(row.pick_count)} из {String(row.offered_count)} · стоимость {String(row.credit_cost)} расклад</p>
-          <button className="ghost" onClick={() => toggle(row)}>{row.is_active ? "Выключить" : "Включить"}</button>
-        </article>
+        <SpreadEditor key={row.id} row={row} onReload={load} />
       ))}
     </section>
+  );
+}
+
+function SpreadEditor({ row, onReload }: { row: SpreadRowData; onReload: () => Promise<void> }) {
+  const [title, setTitle] = useState(row.title);
+  const [description, setDescription] = useState(row.description);
+  const [positions, setPositions] = useState(row.positions);
+  const [saved, setSaved] = useState(false);
+  async function save(active = row.is_active) {
+    await api(`/api/v1/admin/spreads/${row.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ ...row, title, description, positions, is_active: active }),
+    });
+    setSaved(true);
+    await onReload();
+  }
+  return (
+    <article className="admin-card" style={{ padding: 16, marginBottom: 10 }}>
+      <label className="field">Название
+        <input value={title} onChange={(event) => { setTitle(event.target.value); setSaved(false); }} />
+      </label>
+      <label className="field">Описание
+        <textarea rows={3} value={description} onChange={(event) => { setDescription(event.target.value); setSaved(false); }} />
+      </label>
+      {positions.map((position, index) => (
+        <label key={index} className="field">Подпись {index + 1}-й карты
+          <input
+            value={position.title}
+            onChange={(event) => {
+              const next = positions.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item);
+              setPositions(next);
+              setSaved(false);
+            }}
+          />
+        </label>
+      ))}
+      <p className="muted">Человек выбирает {row.pick_count} из {row.offered_count}. Стоимость: {row.credit_cost} расклад. {row.is_active ? "Тема включена." : "Тема скрыта."}</p>
+      <button className="gold" onClick={() => save().catch(() => undefined)}>Сохранить расклад</button>
+      <button className="ghost" style={{ marginTop: 8 }} onClick={() => save(!row.is_active).catch(() => undefined)}>
+        {row.is_active ? "Выключить тему" : "Включить тему"}
+      </button>
+      {saved && <p className="muted">Сохранено.</p>}
+    </article>
   );
 }
 
@@ -283,6 +386,13 @@ function Products() {
   );
 }
 
+function kindLabel(kind: string) {
+  if (kind === "single") return "один расклад";
+  if (kind === "pack") return "пакет";
+  if (kind === "subscription") return "подписка";
+  return kind;
+}
+
 function rublesToKopecks(raw: string) {
   const [rubles, fraction = ""] = raw.trim().replace(",", ".").split(".");
   const whole = Number(rubles || "0");
@@ -296,7 +406,7 @@ function ProductRow({ row, onSave }: { row: Record<string, unknown>; onSave: (ro
   return (
     <article className="admin-card" style={{ padding: 16, marginTop: 12 }}>
       <h2>{String(row.title)}</h2>
-      <p className="muted">{String(row.kind)} · {row.is_active ? "активен" : "скрыт"}</p>
+      <p className="muted">{kindLabel(String(row.kind))} · {row.is_active ? "активен" : "скрыт"}</p>
       <label className="field">Цена, рубли<input value={price} onChange={(event) => setPrice(event.target.value)} /></label>
       <button className="gold" onClick={() => onSave(row, rublesToKopecks(price))}>Сохранить цену</button>
     </article>
@@ -326,6 +436,48 @@ function Payments() {
   );
 }
 
+function AccountForm() {
+  const [email, setEmail] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    api<{ email: string }>("/api/v1/admin/me").then((data) => setEmail(data.email)).catch(() => undefined);
+  }, []);
+  async function save() {
+    setMessage("");
+    setError("");
+    try {
+      const data = await api<{ email: string }>("/api/v1/admin/account", {
+        method: "POST",
+        body: JSON.stringify({ current_password: currentPassword, email, new_password: newPassword }),
+      });
+      setEmail(data.email);
+      setCurrentPassword("");
+      setNewPassword("");
+      setMessage("Вход обновлён. В следующий раз используйте эти почту и пароль.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Не удалось сохранить");
+    }
+  }
+  return (
+    <article className="admin-card" style={{ padding: 16, marginBottom: 16 }}>
+      <h2 style={{ fontSize: 28 }}>Вход в панель</h2>
+      <p className="lede">Почту и пароль меняют здесь. Отдельная программа для этого не нужна.</p>
+      <label className="field">Почта<input value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+      <label className="field">Текущий пароль<input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
+      <label className="field">Новый пароль
+        <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+      </label>
+      <p className="muted">Новый пароль можно оставить пустым, если меняете только почту. Запишите новый пароль: старый после сохранения не подойдёт.</p>
+      <button className="gold" onClick={() => save().catch(() => undefined)}>Сохранить вход</button>
+      {message && <p>{message}</p>}
+      {error && <p className="error">{error}</p>}
+    </article>
+  );
+}
+
 function Settings() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
@@ -344,6 +496,7 @@ function Settings() {
   ];
   return (
     <section>
+      <AccountForm />
       {fields.map(([key, label]) => (
         <label key={key} className="field">{label}
           <textarea rows={key.endsWith("text") ? 6 : 2} value={values[key] ?? ""} onChange={(event) => setValues({ ...values, [key]: event.target.value })} />

@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from PIL import Image
 
-from app.config import get_settings
+from app.config import WEAK_PASSWORDS, get_settings
 from app.db import get_db
 from app.deps import client_ip, require_admin
 from app.errors import AppError
@@ -31,7 +31,7 @@ from app.models import (
     User,
     WalletTransaction,
 )
-from app.security import hash_token, new_token, session_expiry, verify_password
+from app.security import hash_password, hash_token, new_token, session_expiry, verify_password
 from app.services.content import DEFAULT_SETTINGS
 from app.services.money import format_rub as rub
 from app.services.settings_store import all_settings, set_setting
@@ -43,6 +43,12 @@ router = APIRouter(prefix="/api/v1/admin")
 class LoginIn(BaseModel):
     email: str
     password: str
+
+
+class AccountIn(BaseModel):
+    current_password: str
+    email: str = ""
+    new_password: str = ""
 
 
 class GrantIn(BaseModel):
@@ -201,6 +207,32 @@ def logout(response: Response, admin: Admin = Depends(require_admin)) -> dict:
 
 @router.get("/me")
 def me(admin: Admin = Depends(require_admin)) -> dict:
+    return {"email": admin.email}
+
+
+@router.post("/account")
+def update_account(payload: AccountIn, request: Request, admin: Admin = Depends(require_admin), db: Session = Depends(get_db)) -> dict:
+    if not verify_password(admin.password_hash, payload.current_password):
+        raise AppError(401, "Текущий пароль не подошёл")
+    email = payload.email.strip().lower()
+    new_password = payload.new_password
+    changed = False
+    if email and email != admin.email:
+        if "@" not in email or " " in email or len(email) > 255:
+            raise AppError(400, "Проверьте почту: нужна обычная почта без пробелов")
+        taken = db.scalar(select(Admin).where(Admin.email == email, Admin.id != admin.id))
+        if taken is not None:
+            raise AppError(400, "Такая почта уже используется")
+        admin.email = email
+        changed = True
+    if new_password:
+        if len(new_password) < 10 or new_password.strip().lower() in WEAK_PASSWORDS:
+            raise AppError(400, "Новый пароль нужен длиннее 10 символов и не из простых слов")
+        admin.password_hash = hash_password(new_password)
+        changed = True
+    if not changed:
+        raise AppError(400, "Укажите новую почту или новый пароль")
+    audit(db, admin, request, "update_login", "admin", admin.id, {"email": admin.email})
     return {"email": admin.email}
 
 
